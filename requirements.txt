@@ -1,10 +1,13 @@
+
 # --- For-Bot-Working --------- #
-pyrogram
+Pyrogram==2.0.106
 TgCrypto
 pyromod==1.5
 python-dotenv
+
 # --- For-Database ------------ #
 pymongo
 dnspython
-# --- For-Web-Response ------- #
+
+# --- For-Web-Response -------- #
 aiohttp
