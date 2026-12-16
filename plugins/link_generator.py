@@ -1,18 +1,38 @@
-# (©)Shiva Tiwari | DarkFlix (Backup: @allht4ku)
+# (©) Shiva Tiwari | DarkFlix (Backup: @allhty4ku | Owner: @DarkVIPown)
 
 import asyncio
 import logging
 from urllib.parse import quote
+
 from pyrogram import Client, filters
 from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
+
 from bot import Bot
-from config import ADMINS, CHANNEL_ID
+from config import ADMINS, CHANNEL_ID, BACKUP_CHANNEL, OWNER_HANDLE, BRAND_OWNER
 from helper_func import encode, get_message_id
+from database.database import is_sudo
 
 logger = logging.getLogger(__name__)
-BACKUP_CHANNEL = "@allht4ku"
 
 
+# ----------------------------------------------------------------------
+# Dynamic admin filter (Owner + ADMINS + DB Sudo)
+# ----------------------------------------------------------------------
+async def _admin_check(_, __, message: Message) -> bool:
+    user = message.from_user
+    if not user:
+        return False
+    if user.id in ADMINS:
+        return True
+    return await is_sudo(user.id)
+
+
+admin_filter = filters.create(_admin_check)
+
+
+# ----------------------------------------------------------------------
+# Helpers
+# ----------------------------------------------------------------------
 async def _build_generated_link_and_markup(client: Client, payload: str) -> tuple[str, InlineKeyboardMarkup]:
     base64_string = await encode(payload)
     username = getattr(client, "username", None)
@@ -34,107 +54,118 @@ def _get_db_chat_id(client: Client) -> int:
     return int(db_channel.id if db_channel else CHANNEL_ID)
 
 
-@Bot.on_message(filters.private & filters.user(ADMINS) & filters.command("batch"))
+def _result_text(link: str) -> str:
+    return (
+        "✅ <b>Link Generated Successfully</b>\n\n"
+        f"🔗 <code>{link}</code>\n\n"
+        f"<i>⚡ DarkFlix ({BACKUP_CHANNEL}) • {BRAND_OWNER} ({OWNER_HANDLE})</i>"
+    )
+
+
+async def _ask_db_message(client: Client, user_id: int, prompt: str, cmd: str):
+    """
+    DB channel ka message/link maango aur uska msg_id return karo.
+    Return: (msg_id, last_user_message) ya (None, None) agar timeout/cancel.
+    """
+    while True:
+        try:
+            answer = await client.ask(
+                text=prompt,
+                chat_id=user_id,
+                filters=(filters.forwarded | (filters.text & ~filters.forwarded)),
+                timeout=60,
+            )
+        except Exception as e:
+            if isinstance(e, asyncio.TimeoutError) or "Timeout" in type(e).__name__:
+                await client.send_message(
+                    user_id, f"⏳ <b>Time out!</b> Please run /{cmd} again."
+                )
+            else:
+                logger.warning(f"DarkFlix {cmd} ask error: {e}")
+            return None, None
+
+        # User ne koi command bheja to process cancel
+        if answer.text and answer.text.startswith("/"):
+            await answer.reply_text("🚫 <b>Cancelled.</b>", quote=True)
+            return None, None
+
+        msg_id = await get_message_id(client, answer)
+        if msg_id:
+            return msg_id, answer
+
+        await answer.reply(
+            "❌ <b>Error</b>\n\n"
+            "This forwarded post is not from my DB Channel, "
+            "or this link is not taken from the DB Channel.\n\n"
+            "<i>Dobara bhejo ya /cancel likho.</i>",
+            quote=True,
+        )
+
+
+# ----------------------------------------------------------------------
+# /batch
+# ----------------------------------------------------------------------
+@Bot.on_message(filters.private & admin_filter & filters.command("batch"))
 async def batch(client: Client, message: Message):
     if not message.from_user:
         return
     user_id = message.from_user.id
 
-    while True:
-        try:
-            first_message = await client.ask(
-                text="Forward the First Message from DB Channel (with Quotes)..\n\nor Send the DB Channel Post Link",
-                chat_id=user_id,
-                filters=(filters.forwarded | (filters.text & ~filters.forwarded)),
-                timeout=60,
-            )
-        except asyncio.TimeoutError:
-            await message.reply_text("⏳ Time out! Please run /batch again.", quote=True)
-            return
-        except Exception as e:
-            logger.warning(f"DarkFlix batch first_message ask error ({BACKUP_CHANNEL}): {e}")
-            return
+    f_msg_id, _ = await _ask_db_message(
+        client,
+        user_id,
+        "📥 <b>Forward the FIRST message from DB Channel (with quotes)</b>\n\n"
+        "<i>ya DB Channel ka post link bhejo.</i>",
+        "batch",
+    )
+    if not f_msg_id:
+        return
 
-        f_msg_id = await get_message_id(client, first_message)
-        if f_msg_id:
-            break
-        else:
-            await first_message.reply(
-                "❌ Error\n\nthis Forwarded Post is not from my DB Channel or this Link is not taken from DB Channel",
-                quote=True,
-            )
-            continue
+    s_msg_id, second_message = await _ask_db_message(
+        client,
+        user_id,
+        "📤 <b>Forward the LAST message from DB Channel (with quotes)</b>\n\n"
+        "<i>ya DB Channel ka post link bhejo.</i>",
+        "batch",
+    )
+    if not s_msg_id:
+        return
 
-    while True:
-        try:
-            second_message = await client.ask(
-                text="Forward the Last Message from DB Channel (with Quotes)..\nor Send the DB Channel Post link",
-                chat_id=user_id,
-                filters=(filters.forwarded | (filters.text & ~filters.forwarded)),
-                timeout=60,
-            )
-        except asyncio.TimeoutError:
-            await message.reply_text("⏳ Time out! Please run /batch again.", quote=True)
-            return
-        except Exception as e:
-            logger.warning(f"DarkFlix batch second_message ask error ({BACKUP_CHANNEL}): {e}")
-            return
-
-        s_msg_id = await get_message_id(client, second_message)
-        if s_msg_id:
-            break
-        else:
-            await second_message.reply(
-                "❌ Error\n\nthis Forwarded Post is not from my DB Channel or this Link is not taken from DB Channel",
-                quote=True,
-            )
-            continue
-
-    db_chat_id = _get_db_chat_id(client)
-    string = f"get-{f_msg_id * abs(db_chat_id)}-{s_msg_id * abs(db_chat_id)}"
+    db_chat_id = abs(_get_db_chat_id(client))
+    string = f"get-{f_msg_id * db_chat_id}-{s_msg_id * db_chat_id}"
     link, reply_markup = await _build_generated_link_and_markup(client, string)
     await second_message.reply_text(
-        f"<b>Here is your link</b>\n\n{link}\n\n<i>⚡ DarkFlix ({BACKUP_CHANNEL}) • Shiva Tiwari (@DarkVIPown)</i>",
+        _result_text(link),
         quote=True,
         reply_markup=reply_markup,
+        disable_web_page_preview=True,
     )
 
 
-@Bot.on_message(filters.private & filters.user(ADMINS) & filters.command("genlink"))
+# ----------------------------------------------------------------------
+# /genlink
+# ----------------------------------------------------------------------
+@Bot.on_message(filters.private & admin_filter & filters.command("genlink"))
 async def link_generator(client: Client, message: Message):
     if not message.from_user:
         return
     user_id = message.from_user.id
 
-    while True:
-        try:
-            channel_message = await client.ask(
-                text="Forward Message from the DB Channel (with Quotes)..\nor Send the DB Channel Post link",
-                chat_id=user_id,
-                filters=(filters.forwarded | (filters.text & ~filters.forwarded)),
-                timeout=60,
-            )
-        except asyncio.TimeoutError:
-            await message.reply_text("⏳ Time out! Please run /genlink again.", quote=True)
-            return
-        except Exception as e:
-            logger.warning(f"DarkFlix genlink ask error ({BACKUP_CHANNEL}): {e}")
-            return
+    msg_id, channel_message = await _ask_db_message(
+        client,
+        user_id,
+        "🔗 <b>Forward a message from DB Channel (with quotes)</b>\n\n"
+        "<i>ya DB Channel ka post link bhejo.</i>",
+        "genlink",
+    )
+    if not msg_id:
+        return
 
-        msg_id = await get_message_id(client, channel_message)
-        if msg_id:
-            break
-        else:
-            await channel_message.reply(
-                "❌ Error\n\nthis Forwarded Post is not from my DB Channel or this Link is not taken from DB Channel",
-                quote=True,
-            )
-            continue
-
-    db_chat_id = _get_db_chat_id(client)
-    link, reply_markup = await _build_generated_link_and_markup(client, f"get-{msg_id * abs(db_chat_id)}")
+    db_chat_id = abs(_get_db_chat_id(client))
+    link, reply_markup = await _build_generated_link_and_markup(client, f"get-{msg_id * db_chat_id}")
     await channel_message.reply_text(
-        f"<b>Here is your link</b>\n\n{link}\n\n<i>⚡ DarkFlix ({BACKUP_CHANNEL}) • Shiva Tiwari (@DarkVIPown)</i>",
+        _result_text(link),
         quote=True,
         reply_markup=reply_markup,
+        disable_web_page_preview=True,
     )
