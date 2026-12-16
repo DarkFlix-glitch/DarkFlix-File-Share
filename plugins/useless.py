@@ -1,8 +1,12 @@
-# (©) Shiva Tiwari | DarkFlix (Backup: @allhty4ku | Owner: @DarkVIPown)
-# Sirf /stats (staff only). Bot user ke random messages par kabhi reply nahi karta.
+
+# (©) Shiva Tiwari | DARKFLIX
+# Backup: @allhty4ku
+# Owner: @DarkVIPown
+# Only /stats command | Staff only
+# No replies to random user messages
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pyrogram import filters
 from pyrogram.types import Message
@@ -22,42 +26,116 @@ from helper_func import get_readable_time
 logger = logging.getLogger(__name__)
 
 
+# ----------------------------------------------------------------------
+# Staff Filter (Owner + ADMINS + Database Sudo)
+# ----------------------------------------------------------------------
 async def _staff(_, __, message: Message) -> bool:
     user = message.from_user
-    return bool(user) and (user.id in ADMINS or await is_sudo(user.id))
+
+    if not user:
+        return False
+
+    if user.id in ADMINS:
+        return True
+
+    try:
+        return await is_sudo(user.id)
+    except Exception:
+        logger.exception("DarkFlix stats staff verification failed.")
+        return False
 
 
-staff_filter = filters.create(_staff, name="DarkFlixStatsStaff")
+staff_filter = filters.create(
+    _staff,
+    name="DarkFlixStatsStaff"
+)
 
 
+# ----------------------------------------------------------------------
+# Telegram Link Helper
+# ----------------------------------------------------------------------
 def _link(handle: str) -> str:
     return f"https://t.me/{handle.lstrip('@')}"
 
 
-@Bot.on_message(filters.private & staff_filter & filters.command("stats"))
-async def stats(bot: Bot, message: Message):
+# ----------------------------------------------------------------------
+# Uptime Helper
+# ----------------------------------------------------------------------
+def _get_uptime(bot: Bot) -> str:
     uptime_start = getattr(bot, "uptime", None)
-    total_seconds = max(0, int((datetime.now() - uptime_start).total_seconds())) if uptime_start else 0
-    time = get_readable_time(total_seconds)
+
+    if not uptime_start:
+        return get_readable_time(0)
 
     try:
-        text = BOT_STATS_TEXT.format(uptime=time)
-    except Exception:
-        text = f"<b>⚡ DarkFlix BOT UPTIME</b>\n<code>{time}</code>"
+        now = datetime.now(timezone.utc)
 
-    await message.reply(
-        (
-            f"{text}\n\n"
-            f"<b>👑 Owner:</b> {BRAND_OWNER} (<a href=\"{_link(OWNER_HANDLE)}\">{OWNER_HANDLE}</a>)\n"
-            f"<b>📢 Backup:</b> <a href=\"{_link(BACKUP_CHANNEL)}\">{BACKUP_CHANNEL}</a> • "
-            f"<b>🤖 Support:</b> <a href=\"{_link(SUPPORT_BOT)}\">{SUPPORT_BOT}</a>"
-        ),
-        quote=False,
-        disable_web_page_preview=True,
+        if uptime_start.tzinfo is None:
+            uptime_start = uptime_start.replace(tzinfo=timezone.utc)
+        else:
+            uptime_start = uptime_start.astimezone(timezone.utc)
+
+        total_seconds = max(
+            0,
+            int((now - uptime_start).total_seconds())
+        )
+
+        return get_readable_time(total_seconds)
+
+    except Exception:
+        logger.exception("DarkFlix uptime calculation failed.")
+        return get_readable_time(0)
+
+
+# ----------------------------------------------------------------------
+# /stats (Staff Only)
+# ----------------------------------------------------------------------
+@Bot.on_message(
+    filters.private
+    & staff_filter
+    & filters.command("stats")
+)
+async def stats(bot: Bot, message: Message):
+
+    time = _get_uptime(bot)
+
+    try:
+        text = BOT_STATS_TEXT.format(
+            uptime=time
+        )
+
+    except Exception:
+        logger.exception("DarkFlix BOT_STATS_TEXT formatting failed.")
+
+        text = (
+            "<b>⚡ DARKFLIX BOT UPTIME</b>\n"
+            f"<code>{time}</code>"
+        )
+
+    final_text = (
+        f"{text}\n\n"
+        f"<b>👑 Owner:</b> "
+        f"{BRAND_OWNER} "
+        f"(<a href=\"{_link(OWNER_HANDLE)}\">{OWNER_HANDLE}</a>)\n"
+        f"<b>📢 Backup:</b> "
+        f"<a href=\"{_link(BACKUP_CHANNEL)}\">{BACKUP_CHANNEL}</a>\n"
+        f"<b>🤖 Support:</b> "
+        f"<a href=\"{_link(SUPPORT_BOT)}\">{SUPPORT_BOT}</a>"
     )
 
-    # Command auto delete
+    try:
+        await message.reply(
+            final_text,
+            quote=False,
+            disable_web_page_preview=True,
+        )
+
+    except Exception:
+        logger.exception("DarkFlix stats message sending failed.")
+        return
+
+    # Delete command after successful response
     try:
         await message.delete()
     except Exception:
-        pass
+        logger.warning("DarkFlix stats command deletion failed.")
