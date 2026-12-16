@@ -1,79 +1,83 @@
+
 {
-  "name": "TG File Share/Sharing Bot",
-  "description": "file sharing bot store posts and it can access by special links",
+  "name": "DarkFlix File Sharing Bot",
+  "description": "DARKFLIX - Telegram File Sharing Bot. Store files securely in a database channel and share them using special links.",
   "keywords": [
+    "darkflix",
     "telegram",
-    "file",
-    "sharing"
+    "file-sharing",
+    "file-store",
+    "pyrogram",
+    "python"
   ],
-  "repository": "https://github.com/CodeXBotz/File-Sharing-Bot",
-  "logo": "https://ibb.co/FgPVtzw",
   "env": {
     "TG_BOT_TOKEN": {
-      "description": "Your Bot token, Get it from @Botfather",
+      "description": "Telegram Bot Token from @BotFather",
       "value": ""
+    },
+    "API_HASH": {
+      "description": "Telegram API Hash from https://my.telegram.org",
+      "value": ""
+    },
+    "APP_ID": {
+      "description": "Telegram API ID from https://my.telegram.org",
+      "value": "38532278"
+    },
+    "DB_URI": {
+      "description": "MongoDB connection URI",
+      "value": ""
+    },
+    "DB_NAME": {
+      "description": "DarkFlix MongoDB database name",
+      "value": "darkflix_filesharebot"
     },
     "OWNER_ID": {
-      "description": "An integer of consisting of your owner ID",
-      "value": "1250450587"
+      "description": "DarkFlix Owner Telegram User ID",
+      "value": "8252506922"
     },
-    "APP_ID":{
-      "description": "your app id, take it from my.telegram.org",
-      "value": ""
+    "CHANNEL_ID": {
+      "description": "Private database channel ID. Add the bot as administrator.",
+      "value": "-1006042392872"
     },
-    "DATABASE_URL": {
-      "description": "Paste your mongo db url",
-      "value": "url"
+    "FORCE_SUB_CHANNEL": {
+      "description": "First Force Subscription Channel ID",
+      "value": "-1003911504299"
     },
-    "DATABASE_NAME":{
-      "description": "Enter your DATABASE_NAME ",
-      "value": "filesharexbot"
-    },
-    "API_HASH":{
-      "description": "your api hash, take it from my.telegram.org",
-      "value": ""
-    },
-    "CHANNEL_ID":{
-      "description": "make a channel (database channel), then make the bot as admin in channel, and it's id",
-      "value": "-100"
-    },
-    "FORCE_SUB_CHANNEL":{
-      "description": "id of the channel or group, if you want enable force sub feature else put 0",
-      "value": "0"
+    "FORCE_SUB_CHANNEL_2": {
+      "description": "Second Force Subscription Channel ID",
+      "value": "-1003288709422"
     },
     "START_MESSAGE": {
-      "description": "Optional: start message of bot, use HTML parsemode format",
-      "value": "Hello {first}\n\nI can store private files in Specified Channel and other users can access it from special link."
+      "description": "Optional custom start message. HTML supported.",
+      "value": ""
     },
     "START_PIC": {
-      "description": "Optional: URL or file path of the image to be sent as the start message,",
-      "value": " "
-    },
-    "FORCE_SUB_MESSAGE": {
-      "description": "Optional: Force Sub message of bot, use HTML parsemode format",
-      "value": "Hello {first}\n\n<b>You need to join in my Channel/Group to use me\n\nKindly Please join Channel</b>"
-    },
-    "ADMINS": {
-      "description": "A space separated list of user_ids of Admins, they can only create links",
-      "value": "",
-      "required": false
+      "description": "Optional start message image URL or file path",
+      "value": ""
     },
     "PROTECT_CONTENT": {
-      "description": "Protect contents from getting forwarded",
-      "value": "False",
-      "required": false
+      "description": "Protect delivered content from forwarding and saving where supported",
+      "value": "False"
     },
     "AUTO_DELETE_TIME": {
-      "description": "Set the time in seconds for the automatic deletion of the file. Default is 0, meaning auto-deletion is disabled unless specified.",
+      "description": "Automatic file deletion time in seconds. 0 disables auto-delete.",
       "value": "0"
     },
     "AUTO_DELETE_MSG": {
-      "description": "The custom message shown to the user before the file is automatically deleted. You can include a countdown with {time}.",
-      "value": "This file will be automatically deleted in {time} seconds. Please ensure you have saved any necessary content before this time."
+      "description": "Message shown before automatic deletion. Supports {time}.",
+      "value": "This file will be automatically deleted in {time} seconds."
     },
     "AUTO_DEL_SUCCESS_MSG": {
-      "description": "The custom message shown to the user once the file is successfully deleted.",
-      "value": "Your file has been successfully deleted. Thank you for using our service. ✅"
+      "description": "Message shown after successful automatic deletion.",
+      "value": "Your file has been successfully deleted. Thank you for using DARKFLIX. ✅"
+    },
+    "DISABLE_CHANNEL_BUTTON": {
+      "description": "Set True to disable share buttons in the database channel.",
+      "value": "False"
+    },
+    "PORT": {
+      "description": "Web server port",
+      "value": "8080"
     }
   },
   "buildpacks": [
@@ -88,4 +92,3 @@
     }
   }
 }
-
