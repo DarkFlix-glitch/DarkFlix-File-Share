@@ -1,30 +1,39 @@
-#(©)Codexbotz
+# (©)Shiva Tiwari | DarkFlix
 
 import base64
 import re
 import asyncio
-import logging 
+import logging
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus
 from config import FORCE_SUB_CHANNEL, ADMINS, AUTO_DELETE_TIME, AUTO_DEL_SUCCESS_MSG
 from pyrogram.errors.exceptions.bad_request_400 import UserNotParticipant
 from pyrogram.errors import FloodWait
 
+logger = logging.getLogger(__name__)
+
+
 async def is_subscribed(filter, client, update):
     if not FORCE_SUB_CHANNEL:
         return True
+    if not getattr(update, "from_user", None):
+        return False
     user_id = update.from_user.id
     if user_id in ADMINS:
         return True
     try:
-        member = await client.get_chat_member(chat_id = FORCE_SUB_CHANNEL, user_id = user_id)
+        member = await client.get_chat_member(chat_id=FORCE_SUB_CHANNEL, user_id=user_id)
     except UserNotParticipant:
         return False
+    except Exception as e:
+        logger.warning(f"DarkFlix ForceSub check error for user {user_id}: {e}")
+        return False
 
-    if not member.status in [ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.MEMBER]:
+    if member.status not in [ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.MEMBER]:
         return False
     else:
         return True
+
 
 async def encode(string):
     string_bytes = string.encode("ascii")
@@ -32,34 +41,45 @@ async def encode(string):
     base64_string = (base64_bytes.decode("ascii")).strip("=")
     return base64_string
 
+
 async def decode(base64_string):
-    base64_string = base64_string.strip("=") # links generated before this commit will be having = sign, hence striping them to handle padding errors.
+    base64_string = base64_string.strip("=")  # links generated before this commit will be having = sign, hence striping them to handle padding errors.
     base64_bytes = (base64_string + "=" * (-len(base64_string) % 4)).encode("ascii")
-    string_bytes = base64.urlsafe_b64decode(base64_bytes) 
+    string_bytes = base64.urlsafe_b64decode(base64_bytes)
     string = string_bytes.decode("ascii")
     return string
+
 
 async def get_messages(client, message_ids):
     messages = []
     total_messages = 0
     while total_messages != len(message_ids):
-        temb_ids = message_ids[total_messages:total_messages+200]
+        temb_ids = message_ids[total_messages:total_messages + 200]
+        msgs = []
         try:
             msgs = await client.get_messages(
                 chat_id=client.db_channel.id,
                 message_ids=temb_ids
             )
         except FloodWait as e:
-            await asyncio.sleep(e.x)
-            msgs = await client.get_messages(
-                chat_id=client.db_channel.id,
-                message_ids=temb_ids
-            )
-        except:
-            pass
+            wait_time = getattr(e, "value", None) or getattr(e, "x", 5)
+            await asyncio.sleep(wait_time)
+            try:
+                msgs = await client.get_messages(
+                    chat_id=client.db_channel.id,
+                    message_ids=temb_ids
+                )
+            except Exception as retry_err:
+                logger.warning(f"DarkFlix get_messages retry failed: {retry_err}")
+                msgs = []
+        except Exception as err:
+            logger.warning(f"DarkFlix get_messages error: {err}")
+            msgs = []
         total_messages += len(temb_ids)
-        messages.extend(msgs)
+        if msgs:
+            messages.extend(msgs)
     return messages
+
 
 async def get_message_id(client, message):
     if message.forward_from_chat:
@@ -70,8 +90,8 @@ async def get_message_id(client, message):
     elif message.forward_sender_name:
         return 0
     elif message.text:
-        pattern = "https://t.me/(?:c/)?(.*)/(\d+)"
-        matches = re.match(pattern,message.text)
+        pattern = r"https://t\.me/(?:c/)?(.*)/(\d+)"
+        matches = re.match(pattern, message.text)
         if not matches:
             return 0
         channel_id = matches.group(1)
@@ -80,12 +100,15 @@ async def get_message_id(client, message):
             if f"-100{channel_id}" == str(client.db_channel.id):
                 return msg_id
         else:
-            if channel_id == client.db_channel.username:
+            if client.db_channel.username and channel_id == client.db_channel.username:
                 return msg_id
     else:
         return 0
 
+
 def get_readable_time(seconds: int) -> str:
+    if seconds <= 0:
+        return "0s"
     count = 0
     up_time = ""
     time_list = []
@@ -106,16 +129,28 @@ def get_readable_time(seconds: int) -> str:
     up_time += ":".join(time_list)
     return up_time
 
+
 async def delete_file(messages, client, process):
     await asyncio.sleep(AUTO_DELETE_TIME)
     for msg in messages:
         try:
             await client.delete_messages(chat_id=msg.chat.id, message_ids=[msg.id])
+        except FloodWait as e:
+            wait_time = getattr(e, "value", None) or getattr(e, "x", 5)
+            await asyncio.sleep(wait_time)
+            try:
+                await client.delete_messages(chat_id=msg.chat.id, message_ids=[msg.id])
+            except Exception as retry_err:
+                print(f"The attempt to delete the media {msg.id} was unsuccessful: {retry_err}")
         except Exception as e:
-            await asyncio.sleep(e.x)
             print(f"The attempt to delete the media {msg.id} was unsuccessful: {e}")
 
-    await process.edit_text(AUTO_DEL_SUCCESS_MSG)
+    try:
+        if process is not None:
+            await process.edit_text(AUTO_DEL_SUCCESS_MSG)
+    except Exception as edit_err:
+        logger.warning(f"DarkFlix delete notice edit failed: {edit_err}")
 
 
 subscribed = filters.create(is_subscribed)
+ 
