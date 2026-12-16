@@ -42,25 +42,25 @@ def _parse_bool_env(key: str, default: bool = False) -> bool:
 
 
 # Bot token @Botfather (DarkFlix - Shiva Tiwari)
-TG_BOT_TOKEN = _get_env("TG_BOT_TOKEN", "")
+TG_BOT_TOKEN = _get_env("9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg", "")
 
 # Your API ID from my.telegram.org
-APP_ID = _parse_int_env("APP_ID", required=True)
+APP_ID = _parse_int_env("38532278", required=True)
 
 # Your API Hash from my.telegram.org
-API_HASH = _get_env("API_HASH", "")
+API_HASH = _get_env("cf66fdfde13c4ebec1473c3886441274", "")
 
 # Your db channel Id
-CHANNEL_ID = _parse_int_env("CHANNEL_ID", required=True)
+CHANNEL_ID = _parse_int_env("-1006042392872", required=True)
 
 # OWNER ID
-OWNER_ID = _parse_int_env("OWNER_ID", required=True)
+OWNER_ID = _parse_int_env("8252506922", required=True)
 
 # Port
 PORT = _get_env("PORT", "8080") or "8080"
 
 # Database
-DB_URI = _get_env("DATABASE_URL", "")
+DB_URI = _get_env("mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority", "")
 DB_NAME = _get_env("DATABASE_NAME", "darkflix_filesharebot") or "darkflix_filesharebot"
 
 # force sub channel id, if you want enable force sub
