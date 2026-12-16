@@ -1,28 +1,48 @@
-#(©)Codexbotz
+# (©) CodeXBotz | DarkFlix Edition (Shiva Tiwari | @DarkVIPown | @allhty4ku)
 
-from pyrogram import __version__
-from bot import Bot
-from config import OWNER_ID
+from pyrogram import __version__, filters
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 
-@Bot.on_callback_query()
+from bot import Bot
+from config import BRAND_OWNER, OWNER_HANDLE, BACKUP_CHANNEL, MOVIE_GROUP_URL
+
+
+def _link(handle: str) -> str:
+    return f"https://t.me/{handle.lstrip('@')}"
+
+
+@Bot.on_callback_query(filters.regex(r"^(about|close)$"))
 async def cb_handler(client: Bot, query: CallbackQuery):
     data = query.data
+    await query.answer()
+
     if data == "about":
         await query.message.edit_text(
-            text = f"<b>○ Creator : <a href='tg://user?id={OWNER_ID}'>This Person</a>\n○ Language : <code>Python3</code>\n○ Library : <a href='https://docs.pyrogram.org/'>Pyrogram asyncio {__version__}</a>\n○ Source Code : <a href='https://github.com/CodeXBotz/File-Sharing-Bot'>Click here</a>\n○ Channel : @CodeXBotz\n○ Support Group : @CodeXBotzSupport</b>",
-            disable_web_page_preview = True,
-            reply_markup = InlineKeyboardMarkup(
+            text=(
+                "⚡ <b>DarkFlix File Share</b>\n\n"
+                f"👑 <b>Creator :</b> <a href='{_link(OWNER_HANDLE)}'>{BRAND_OWNER}</a>\n"
+                f"📢 <b>Backup :</b> {BACKUP_CHANNEL}\n"
+                f"🛠 <b>Owner :</b> {OWNER_HANDLE}\n"
+                "🐍 <b>Language :</b> <code>Python3</code>\n"
+                f"📚 <b>Library :</b> <a href='https://docs.pyrogram.org/'>Pyrogram {__version__}</a>\n\n"
+                f"<i>© {BRAND_OWNER} • DarkFlix</i>"
+            ),
+            disable_web_page_preview=True,
+            reply_markup=InlineKeyboardMarkup(
                 [
                     [
-                        InlineKeyboardButton("🔒 Close", callback_data = "close")
-                    ]
+                        InlineKeyboardButton("👑 Owner", url=_link(OWNER_HANDLE)),
+                        InlineKeyboardButton("📢 Backup", url=_link(BACKUP_CHANNEL)),
+                    ],
+                    [InlineKeyboardButton("🎬 Movie Group", url=MOVIE_GROUP_URL)],
+                    [InlineKeyboardButton("🔒 Close", callback_data="close")],
                 ]
-            )
+            ),
         )
+
     elif data == "close":
         await query.message.delete()
         try:
             await query.message.reply_to_message.delete()
-        except:
+        except Exception:
             pass
