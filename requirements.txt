@@ -1,13 +1,21 @@
 
-# --- For-Bot-Working --------- #
+# ==================================================
+# DARKFLIX | Python Dependencies
+# Creator: Shiva Tiwari
+# Owner: @DarkVIPown
+# ==================================================
+
+# Telegram Bot
 Pyrogram==2.0.106
 TgCrypto
 pyromod==1.5
+
+# Environment Configuration
 python-dotenv
 
-# --- For-Database ------------ #
+# MongoDB Database
 pymongo
 dnspython
 
-# --- For-Web-Response -------- #
+# Web Server
 aiohttp
