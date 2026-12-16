@@ -1,4 +1,4 @@
-#(©)Codexbotz
+# (©)Shiva Tiwari | DarkFlix
 
 from aiohttp import web
 from plugins import web_server
@@ -21,6 +21,7 @@ ascii_art = """
 ░╚════╝░░╚════╝░╚═════╝░╚══════╝╚═╝░░╚═╝╚═════╝░░╚════╝░░░░╚═╝░░░╚══════╝
 """
 
+
 class Bot(Client):
     def __init__(self):
         super().__init__(
@@ -34,6 +35,10 @@ class Bot(Client):
             bot_token=TG_BOT_TOKEN
         )
         self.LOGGER = LOGGER
+        self.invitelink = None
+        self.db_channel = None
+        self.username = None
+        self._web_runner = None
 
     async def start(self):
         await super().start()
@@ -42,39 +47,61 @@ class Bot(Client):
 
         if FORCE_SUB_CHANNEL:
             try:
-                link = (await self.get_chat(FORCE_SUB_CHANNEL)).invite_link
+                chat = await self.get_chat(FORCE_SUB_CHANNEL)
+                link = chat.invite_link
                 if not link:
                     await self.export_chat_invite_link(FORCE_SUB_CHANNEL)
-                    link = (await self.get_chat(FORCE_SUB_CHANNEL)).invite_link
+                    chat = await self.get_chat(FORCE_SUB_CHANNEL)
+                    link = chat.invite_link
                 self.invitelink = link
             except Exception as a:
                 self.LOGGER(__name__).warning(a)
                 self.LOGGER(__name__).warning("Bot can't Export Invite link from Force Sub Channel!")
-                self.LOGGER(__name__).warning(f"Please Double check the FORCE_SUB_CHANNEL value and Make sure Bot is Admin in channel with Invite Users via Link Permission, Current Force Sub Channel Value: {FORCE_SUB_CHANNEL}")
-                self.LOGGER(__name__).info("\nBot Stopped. Join https://t.me/CodeXBotzSupport for support")
-                sys.exit()
+                self.LOGGER(__name__).warning(
+                    f"Please Double check the FORCE_SUB_CHANNEL value and Make sure Bot is Admin in channel with Invite Users via Link Permission, Current Force Sub Channel Value: {FORCE_SUB_CHANNEL}"
+                )
+                self.LOGGER(__name__).info("\nBot Stopped. Contact https://t.me/DarkVIPown for DarkFlix support")
+                sys.exit(1)
+
         try:
             db_channel = await self.get_chat(CHANNEL_ID)
             self.db_channel = db_channel
-            test = await self.send_message(chat_id = db_channel.id, text = "Test Message")
+            test = await self.send_message(chat_id=db_channel.id, text="Test Message")
             await test.delete()
         except Exception as e:
             self.LOGGER(__name__).warning(e)
-            self.LOGGER(__name__).warning(f"Make Sure bot is Admin in DB Channel, and Double check the CHANNEL_ID Value, Current Value {CHANNEL_ID}")
-            self.LOGGER(__name__).info("\nBot Stopped. Join https://t.me/CodeXBotzSupport for support")
-            sys.exit()
+            self.LOGGER(__name__).warning(
+                f"Make Sure bot is Admin in DB Channel, and Double check the CHANNEL_ID Value, Current Value {CHANNEL_ID}"
+            )
+            self.LOGGER(__name__).info("\nBot Stopped. Contact https://t.me/DarkVIPown for DarkFlix support")
+            sys.exit(1)
 
         self.set_parse_mode(ParseMode.HTML)
-        self.LOGGER(__name__).info(f"Bot Running..!\n\nCreated by \nhttps://t.me/CodeXBotz")
+        self.LOGGER(__name__).info("Bot Running..!\n\nCreated by Shiva Tiwari (DarkFlix)\nhttps://t.me/DarkVIPown")
         print(ascii_art)
-        print("""Welcome to CodeXBotz File Sharing Bot""")
+        print("""Welcome to DarkFlix File Sharing Bot — Managed by Shiva Tiwari""")
         self.username = usr_bot_me.username
-        #web-response
+
+        # web-response
+        try:
+            port_num = int(PORT)
+        except (TypeError, ValueError):
+            self.LOGGER(__name__).warning(f"Invalid PORT value {PORT!r}, falling back to 8080")
+            port_num = 8080
+
         app = web.AppRunner(await web_server())
         await app.setup()
+        self._web_runner = app
         bind_address = "0.0.0.0"
-        await web.TCPSite(app, bind_address, PORT).start()
+        await web.TCPSite(app, bind_address, port_num).start()
 
-    async def stop(self, *args):
+    async def stop(self, *args, **kwargs):
+        if self._web_runner is not None:
+            try:
+                await self._web_runner.cleanup()
+            except Exception as e:
+                self.LOGGER(__name__).warning(f"Web runner cleanup warning: {e}")
+            finally:
+                self._web_runner = None
         await super().stop()
         self.LOGGER(__name__).info("Bot stopped.")
