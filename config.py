@@ -87,7 +87,10 @@ DB_NAME = _get_env("DATABASE_NAME", "darkflix_filesharebot") or "darkflix_filesh
 
 # force sub channel id, if you want enable force sub
 FORCE_SUB_CHANNEL = _parse_int_env("FORCE_SUB_CHANNEL", default=0)
-JOIN_REQUEST_ENABLE = os.environ.get("JOIN_REQUEST_ENABLED", None)
+_join_req_raw = _get_env("JOIN_REQUEST_ENABLED", "")
+JOIN_REQUEST_ENABLE = (
+    _parse_bool_env("JOIN_REQUEST_ENABLED", default=False) if _join_req_raw != "" else None
+)
 
 TG_BOT_WORKERS = _parse_int_env("TG_BOT_WORKERS", default=4)
 
@@ -106,11 +109,15 @@ START_MSG = os.environ.get(
 )
 
 ADMINS: list[int] = []
-try:
-    for x in _get_env("ADMINS", "").split():
-        ADMINS.append(int(x))
-except ValueError as exc:
-    raise ValueError("Your Admins list does not contain valid integers.") from exc
+_admins_raw = _get_env("ADMINS", "")
+if _admins_raw:
+    for item in _admins_raw.split():
+        try:
+            admin_id = int(item)
+        except ValueError as exc:
+            raise ValueError(f"Invalid admin ID in ADMINS: {item!r}") from exc
+        if admin_id not in ADMINS:
+            ADMINS.append(admin_id)
 
 # Force sub message
 FORCE_MSG = os.environ.get(
@@ -166,10 +173,9 @@ LOG_FILE_NAME = "darkflix_filesharingbot.txt"
 
 def _build_log_handlers() -> list[logging.Handler]:
     handlers: list[logging.Handler] = []
-    log_path = LOG_FILE_NAME
     try:
         file_handler = RotatingFileHandler(
-            log_path,
+            LOG_FILE_NAME,
             maxBytes=50000000,
             backupCount=10,
         )
