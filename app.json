@@ -1,6 +1,6 @@
 
 {
-  "name": "DarkFlix File Sharing Bot",
+  "name": "darkflix-file-sharing-bot",
   "description": "DARKFLIX - Telegram File Sharing Bot. Store files securely in a database channel and share them using special links.",
   "keywords": [
     "darkflix",
@@ -47,16 +47,28 @@
       "description": "Second Force Subscription Channel ID",
       "value": "-1003288709422"
     },
+    "JOIN_REQUEST_ENABLE": {
+      "description": "Enable or disable join request support.",
+      "value": "False"
+    },
     "START_MESSAGE": {
       "description": "Optional custom start message. HTML supported.",
       "value": ""
     },
     "START_PIC": {
-      "description": "Optional start message image URL or file path",
+      "description": "Optional start message image URL or file path.",
+      "value": ""
+    },
+    "FORCE_SUB_MESSAGE": {
+      "description": "Force subscription message. HTML supported.",
+      "value": ""
+    },
+    "CUSTOM_CAPTION": {
+      "description": "Optional custom caption for delivered files.",
       "value": ""
     },
     "PROTECT_CONTENT": {
-      "description": "Protect delivered content from forwarding and saving where supported",
+      "description": "Protect delivered content from forwarding and saving where supported.",
       "value": "False"
     },
     "AUTO_DELETE_TIME": {
@@ -72,11 +84,15 @@
       "value": "Your file has been successfully deleted. Thank you for using DARKFLIX. ✅"
     },
     "DISABLE_CHANNEL_BUTTON": {
-      "description": "Set True to disable share buttons in the database channel.",
+      "description": "Set True to disable channel buttons.",
       "value": "False"
     },
+    "TG_BOT_WORKERS": {
+      "description": "Number of Pyrogram workers.",
+      "value": "4"
+    },
     "PORT": {
-      "description": "Web server port",
+      "description": "Web server port.",
       "value": "8080"
     }
   },
