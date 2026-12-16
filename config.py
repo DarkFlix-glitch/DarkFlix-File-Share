@@ -1,4 +1,4 @@
-# (©)Shiva Tiwari | DarkFlix Edition
+# (©)Shiva Tiwari | DarkFlix Edition (Backup: @allhty4ku | Owner: @DarkVIPown)
 
 import os
 import logging
@@ -8,25 +8,44 @@ from logging.handlers import RotatingFileHandler
 
 load_dotenv()
 
+# =====================================================================================##
+# DARKFLIX BRANDING CONSTANTS (Shiva Tiwari)
+# =====================================================================================##
+BRAND_OWNER = "Shiva Tiwari"
+BACKUP_CHANNEL = "@allhty4ku"
+OWNER_HANDLE = "@DarkVIPown"
+SUPPORT_BOT = "@Seeai_bbot"
+PAYMENT_HUB = "@allpaymenthub24h"
+MOVIE_BOT = "@Movdx_bot"
+MOVIE_GROUP_URL = "https://t.me/+X5WG9KxYY6xjMGY1"
+PAYMENT_MODES_TEXT = "UPI (India) & Global Crypto"
+ZERO_REFUND_NOTICE = (
+    "Strict Zero Refund Policy: All digital products, subscriptions, vouchers, "
+    "game top-ups, VPS/hosting plans, and boosts are final once delivered."
+)
+# =====================================================================================##
+
 
 def _get_env(key: str, default: str = "") -> str:
     val = os.environ.get(key)
-    if val is None:
+    if val is None or str(val).strip() == "":
         return default
-    return val.strip()
+    return str(val).strip()
 
 
 def _parse_int_env(key: str, default: int | None = None, required: bool = False) -> int:
     raw = _get_env(key, "")
     if raw == "":
+        if default is not None:
+            return int(default)
         if required:
             raise ValueError(f"Missing required environment variable: {key}")
-        if default is not None:
-            return default
         raise ValueError(f"Environment variable {key} must be an integer.")
     try:
         return int(raw)
     except ValueError as exc:
+        if default is not None:
+            return int(default)
         raise ValueError(f"Environment variable {key} must be a valid integer, got: {raw!r}") from exc
 
 
@@ -42,25 +61,28 @@ def _parse_bool_env(key: str, default: bool = False) -> bool:
 
 
 # Bot token @Botfather (DarkFlix - Shiva Tiwari)
-TG_BOT_TOKEN = _get_env("9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg", "")
+TG_BOT_TOKEN = _get_env("TG_BOT_TOKEN", "9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg")
 
 # Your API ID from my.telegram.org
-APP_ID = _parse_int_env("38532278", required=True)
+APP_ID = _parse_int_env("APP_ID", default=38532278, required=True)
 
 # Your API Hash from my.telegram.org
-API_HASH = _get_env("cf66fdfde13c4ebec1473c3886441274", "")
+API_HASH = _get_env("API_HASH", "cf66fdfde13c4ebec1473c3886441274")
 
 # Your db channel Id
-CHANNEL_ID = _parse_int_env("-1006042392872", required=True)
+CHANNEL_ID = _parse_int_env("CHANNEL_ID", default=-1006042392872, required=True)
 
 # OWNER ID
-OWNER_ID = _parse_int_env("8252506922", required=True)
+OWNER_ID = _parse_int_env("OWNER_ID", default=8252506922, required=True)
 
 # Port
 PORT = _get_env("PORT", "8080") or "8080"
 
 # Database
-DB_URI = _get_env("mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority", "")
+DB_URI = _get_env(
+    "DB_URI",
+    "mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority",
+)
 DB_NAME = _get_env("DATABASE_NAME", "darkflix_filesharebot") or "darkflix_filesharebot"
 
 # force sub channel id, if you want enable force sub
@@ -73,7 +95,14 @@ TG_BOT_WORKERS = _parse_int_env("TG_BOT_WORKERS", default=4)
 START_PIC = _get_env("START_PIC", "")
 START_MSG = os.environ.get(
     "START_MESSAGE",
-    "⚡ <b>DarkFlix File Share</b>\n\nHello {first}\n\nI can store private files in Specified Channel and other users can access it from special link.\n\n<i>Managed by Shiva Tiwari</i>",
+    (
+        "⚡ <b>DarkFlix File Share</b>\n\n"
+        "Hello {first}\n\n"
+        "I can store private files in Specified Channel and other users can access it from special link.\n"
+        "Movies & series ke liye hamara search group join karein: "
+        '<a href="https://t.me/+X5WG9KxYY6xjMGY1"><b>Movie Group</b></a>\n\n'
+        "<i>Managed by Shiva Tiwari (@DarkVIPown) • Backup: @allhty4ku</i>"
+    ),
 )
 
 ADMINS: list[int] = []
@@ -86,7 +115,12 @@ except ValueError as exc:
 # Force sub message
 FORCE_MSG = os.environ.get(
     "FORCE_SUB_MESSAGE",
-    "⚡ <b>DarkFlix Access Required</b>\n\nHello {first}\n\n<b>You need to join in my Channel/Group to use me\n\nKindly Please join Channel</b>",
+    (
+        "⚡ <b>DarkFlix Access Required</b>\n\n"
+        "Hello {first}\n\n"
+        "<b>You need to join in my Channel/Group to use me</b>\n\n"
+        "<i>DarkFlix • Shiva Tiwari (@DarkVIPown) • @allhty4ku</i>"
+    ),
 )
 
 # set your Custom Caption here, Keep None for Disable Custom Caption
@@ -99,7 +133,11 @@ PROTECT_CONTENT = _parse_bool_env("PROTECT_CONTENT", default=False)
 AUTO_DELETE_TIME = _parse_int_env("AUTO_DELETE_TIME", default=0)
 AUTO_DELETE_MSG = os.environ.get(
     "AUTO_DELETE_MSG",
-    "⚡ <b>DarkFlix Notice:</b> This file will be automatically deleted in {time} seconds. Please ensure you have saved any necessary content before this time.",
+    (
+        "⚡ <b>DarkFlix Notice:</b> This file will be automatically deleted in {time} seconds. "
+        "Please ensure you have saved any necessary content before this time.\n"
+        "<i>Shiva Tiwari • @allhty4ku</i>"
+    ),
 )
 AUTO_DEL_SUCCESS_MSG = os.environ.get(
     "AUTO_DEL_SUCCESS_MSG",
@@ -109,8 +147,12 @@ AUTO_DEL_SUCCESS_MSG = os.environ.get(
 # Set true if you want Disable your Channel Posts Share button
 DISABLE_CHANNEL_BUTTON = _parse_bool_env("DISABLE_CHANNEL_BUTTON", default=False)
 
-BOT_STATS_TEXT = "⚡ <b>DarkFlix BOT UPTIME</b>\n{uptime}"
-USER_REPLY_TEXT = "❌ Don't send me messages directly — I'm only DarkFlix File Share bot!"
+BOT_STATS_TEXT = "⚡ <b>DarkFlix BOT UPTIME</b>\n{uptime}\n<i>Shiva Tiwari • @allhty4ku</i>"
+USER_REPLY_TEXT = (
+    "❌ Don't send me messages directly — I'm only DarkFlix File Share bot!\n"
+    '🎬 Movie Search: <a href="https://t.me/+X5WG9KxYY6xjMGY1"><b>Join Group</b></a> | '
+    "👑 Owner: @DarkVIPown | 📢 Backup: @allhty4ku"
+)
 
 if OWNER_ID not in ADMINS:
     ADMINS.append(OWNER_ID)
