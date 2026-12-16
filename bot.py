@@ -5,20 +5,21 @@ from plugins import web_server
 
 import pyromod.listen
 from pyrogram import Client
-from pyrogram.enums import ParseMode
+from pyrogram.enums import ChatMemberStatus, ParseMode
 import sys
 from datetime import datetime
 
-from config import API_HASH, APP_ID, LOGGER, TG_BOT_TOKEN, TG_BOT_WORKERS, FORCE_SUB_CHANNEL, CHANNEL_ID, PORT
+from config import API_HASH, APP_ID, LOGGER, TG_BOT_TOKEN, TG_BOT_WORKERS, CHANNEL_ID, PORT
+from database.database import get_fsub_list
 
 
 ascii_art = """
-░█████╗░░█████╗░██████╗░███████╗██╗░░██╗██████╗░░█████╗░████████╗███████╗
-██╔══██╗██╔══██╗██╔══██╗██╔════╝╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝╚════██║
-██║░░╚═╝██║░░██║██║░░██║█████╗░░░╚███╔╝░██████╦╝██║░░██║░░░██║░░░░░███╔═╝
-██║░░██╗██║░░██║██║░░██║██╔══╝░░░██╔██╗░██╔══██╗██║░░██║░░░██║░░░██╔══╝░░
-╚█████╔╝╚█████╔╝██████╔╝███████╗██╔╝╚██╗██████╦╝╚█████╔╝░░░██║░░░███████╗
-░╚════╝░░╚════╝░╚═════╝░╚══════╝╚═╝░░╚═╝╚═════╝░░╚════╝░░░░╚═╝░░░╚══════╝
+██████╗░░█████╗░██████╗░██╗░░██╗███████╗██╗░░░░░██╗██╗░░██╗
+██╔══██╗██╔══██╗██╔══██╗██║░██╔╝██╔════╝██║░░░░░██║╚██╗██╔╝
+██║░░██║███████║██████╔╝█████╔╝░█████╗░░██║░░░░░██║░╚███╔╝░
+██║░░██║██╔══██║██╔══██╗██╔═██╗░██╔══╝░░██║░░░░░██║░██╔██╗░
+██████╔╝██║░░██║██║░░██║██║░░██╗██║░░░░░███████╗██║██╔╝░██╗
+╚═════╝░╚═╝░░╚═╝╚═╝░░╚═╝╚═╝░░╚═╝╚═╝░░░░░╚══════╝╚═╝╚═╝░░╚═╝
 """
 
 
@@ -32,7 +33,8 @@ class Bot(Client):
                 "root": "plugins"
             },
             workers=TG_BOT_WORKERS,
-            bot_token=TG_BOT_TOKEN
+            bot_token=TG_BOT_TOKEN,
+            parse_mode=ParseMode.HTML,
         )
         self.LOGGER = LOGGER
         self.invitelink = None
@@ -44,25 +46,9 @@ class Bot(Client):
         await super().start()
         usr_bot_me = await self.get_me()
         self.uptime = datetime.now()
+        self.username = usr_bot_me.username
 
-        if FORCE_SUB_CHANNEL:
-            try:
-                chat = await self.get_chat(FORCE_SUB_CHANNEL)
-                link = chat.invite_link
-                if not link:
-                    await self.export_chat_invite_link(FORCE_SUB_CHANNEL)
-                    chat = await self.get_chat(FORCE_SUB_CHANNEL)
-                    link = chat.invite_link
-                self.invitelink = link
-            except Exception as a:
-                self.LOGGER(__name__).warning(a)
-                self.LOGGER(__name__).warning("Bot can't Export Invite link from Force Sub Channel!")
-                self.LOGGER(__name__).warning(
-                    f"Please Double check the FORCE_SUB_CHANNEL value and Make sure Bot is Admin in channel with Invite Users via Link Permission, Current Force Sub Channel Value: {FORCE_SUB_CHANNEL}"
-                )
-                self.LOGGER(__name__).info("\nBot Stopped. Contact https://t.me/DarkVIPown for DarkFlix support")
-                sys.exit(1)
-
+        # ---------------- DB CHANNEL (zaroori: fail hua to bot band) ----------------
         try:
             db_channel = await self.get_chat(CHANNEL_ID)
             self.db_channel = db_channel
@@ -76,11 +62,34 @@ class Bot(Client):
             self.LOGGER(__name__).info("\nBot Stopped. Contact https://t.me/DarkVIPown for DarkFlix support")
             sys.exit(1)
 
-        self.set_parse_mode(ParseMode.HTML)
+        # ---------------- FORCE SUB CHANNELS (DB se, sirf warning) ----------------
+        # Ek channel me dikkat ho to bot band nahi hoga; sudo /fsublist se check kar sakta hai.
+        try:
+            for ch in await get_fsub_list():
+                try:
+                    chat = await self.get_chat(ch)
+                    me = await self.get_chat_member(ch, "me")
+                    if me.status in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER):
+                        self.LOGGER(__name__).info(f"Force Sub OK: {chat.title} ({ch})")
+                    else:
+                        self.LOGGER(__name__).warning(f"Bot is NOT admin in Force Sub channel: {chat.title} ({ch})")
+                except Exception as e:
+                    self.LOGGER(__name__).warning(
+                        f"Force Sub channel {ch} check failed (bot admin hai ya ID sahi hai?): {e}"
+                    )
+        except Exception as e:
+            self.LOGGER(__name__).warning(f"Force Sub list could not be loaded: {e}")
+
+        # ---------------- Premium expiry reminders ----------------
+        try:
+            from plugins.start import ensure_expiry_task
+            ensure_expiry_task(self)
+        except Exception as e:
+            self.LOGGER(__name__).warning(f"Premium expiry task not started: {e}")
+
         self.LOGGER(__name__).info("Bot Running..!\n\nCreated by Shiva Tiwari (DarkFlix)\nhttps://t.me/DarkVIPown")
         print(ascii_art)
         print("""Welcome to DarkFlix File Sharing Bot — Managed by Shiva Tiwari""")
-        self.username = usr_bot_me.username
 
         # web-response
         try:
