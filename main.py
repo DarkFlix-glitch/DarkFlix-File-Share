@@ -1,22 +1,29 @@
 
-# (©) Shiva Tiwari | DarkFlix
-# Backup: @allhty4ku | Owner: @DarkVIPown
+# (©) Shiva Tiwari | DARKFLIX
+# Backup: @allhty4ku
+# Owner: @DarkVIPown
 
 import logging
+
 from bot import Bot
 
-logger = logging.getLogger(__name__)
+
+logger = logging.getLogger("DARKFLIX")
 
 
-if __name__ == "__main__":
+def main():
     try:
-        logger.info("⚡ DarkFlix Bot is starting...")
+        logger.info("⚡ DARKFLIX BOT IS STARTING...")
 
         Bot().run()
 
     except KeyboardInterrupt:
-        logger.info("DarkFlix Bot stopped manually.")
+        logger.info("DARKFLIX BOT STOPPED MANUALLY.")
 
     except Exception:
-        logger.exception("DarkFlix Bot startup failed.")
+        logger.exception("DARKFLIX BOT STARTUP FAILED.")
         raise
+
+
+if __name__ == "__main__":
+    main()
