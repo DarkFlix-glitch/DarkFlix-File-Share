@@ -1,4 +1,5 @@
 # (©)Shiva Tiwari | DarkFlix Edition (Backup: @allhty4ku | Owner: @DarkVIPown)
+from __future__ import annotations
 
 import os
 import logging
@@ -33,6 +34,13 @@ def _get_env(key: str, default: str = "") -> str:
     return str(val).strip()
 
 
+def _require_env(key: str) -> str:
+    val = _get_env(key, "")
+    if val == "":
+        raise ValueError(f"Missing required environment variable: {key}")
+    return val
+
+
 def _parse_int_env(key: str, default: int | None = None, required: bool = False) -> int:
     raw = _get_env(key, "")
     if raw == "":
@@ -60,33 +68,33 @@ def _parse_bool_env(key: str, default: bool = False) -> bool:
     return default
 
 
-# Bot token @Botfather (DarkFlix - Shiva Tiwari)
-TG_BOT_TOKEN = _get_env("9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg", "9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg")
+# Bot token @Botfather (DarkFlix - Shiva Tiwari) -> Render Environment Variable me daalo
+TG_BOT_TOKEN = _require_env("TG_BOT_TOKEN")
 
 # Your API ID from my.telegram.org
-APP_ID = _parse_int_env("38532278", default=38532278, required=True)
+APP_ID = _parse_int_env("APP_ID", default=38532278, required=True)
 
-# Your API Hash from my.telegram.org
-API_HASH = _get_env("cf66fdfde13c4ebec1473c3886441274", "cf66fdfde13c4ebec1473c3886441274")
+# Your API Hash from my.telegram.org -> Render Environment Variable me daalo
+API_HASH = _require_env("API_HASH")
 
 # Your db channel Id
-CHANNEL_ID = _parse_int_env("-1006042392872", default=-1006042392872, required=True)
+CHANNEL_ID = _parse_int_env("CHANNEL_ID", default=-1006042392872, required=True)
 
 # OWNER ID
-OWNER_ID = _parse_int_env("8252506922", default=8252506922, required=True)
+OWNER_ID = _parse_int_env("OWNER_ID", default=8252506922, required=True)
 
 # Port
 PORT = _get_env("PORT", "8080") or "8080"
 
-# Database
-DB_URI = _get_env(
-    "DB_URI",
-    "mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority",
-)
+# Database (MongoDB URI) -> Render Environment Variable me daalo
+DB_URI = _require_env("DB_URI")
 DB_NAME = _get_env("DATABASE_NAME", "darkflix_filesharebot") or "darkflix_filesharebot"
 
 # force sub channel id, if you want enable force sub
-FORCE_SUB_CHANNEL = _parse_int_env("FORCE_SUB_CHANNEL", default=0)
+FORCE_SUB_CHANNEL = _parse_int_env("FORCE_SUB_CHANNEL", default=-1003911504299)  # Channel 1
+FORCE_SUB_CHANNEL_2 = _parse_int_env("FORCE_SUB_CHANNEL_2", default=-1003288709422)  # Channel 2
+# Dono channels ki list (0 wale automatically skip ho jayenge)
+FORCE_SUB_CHANNELS: list[int] = [c for c in (FORCE_SUB_CHANNEL, FORCE_SUB_CHANNEL_2) if c]
 _join_req_raw = _get_env("JOIN_REQUEST_ENABLED", "")
 JOIN_REQUEST_ENABLE = (
     _parse_bool_env("JOIN_REQUEST_ENABLED", default=False) if _join_req_raw != "" else None
