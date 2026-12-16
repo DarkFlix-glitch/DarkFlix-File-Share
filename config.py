@@ -113,7 +113,7 @@ def _parse_bool_env(key: str, default: bool = False) -> bool:
 
 # Bot token @BotFather (DarkFlix - Shiva Tiwari)
 
-TG_BOT_TOKEN = _require_env("TG_BOT_TOKEN")
+TG_BOT_TOKEN = _require_env("9089813093:AAG2ATxqULq7bFBIyF5wil0jd7iEQRnpFhg")
 
 # Telegram API ID
 
@@ -125,7 +125,7 @@ APP_ID = _parse_int_env(
 
 # Telegram API HASH
 
-API_HASH = _require_env("API_HASH")
+API_HASH = _require_env("cf66fdfde13c4ebec1473c3886441274")
 
 # Database Channel ID
 
@@ -165,7 +165,7 @@ except ValueError as exc:
 # DATABASE CONFIGURATION
 # =====================================================================================##
 
-DB_URI = _require_env("DB_URI")
+DB_URI = _require_env("mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority")
 
 DB_NAME = (
     _get_env("DATABASE_NAME", "darkflix_filesharebot")
