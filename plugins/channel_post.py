@@ -1,4 +1,7 @@
-# (©) Shiva Tiwari | DarkFlix (Backup: @allhty4ku | Owner: @DarkVIPown)
+
+# (©) Shiva Tiwari | DARKFLIX
+# Backup: @allhty4ku
+# Owner: @DarkVIPown
 
 import asyncio
 import logging
@@ -9,7 +12,13 @@ from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from pyrogram.errors import FloodWait
 
 from bot import Bot
-from config import ADMINS, CHANNEL_ID, DISABLE_CHANNEL_BUTTON, BRAND_OWNER, OWNER_HANDLE
+from config import (
+    ADMINS,
+    CHANNEL_ID,
+    DISABLE_CHANNEL_BUTTON,
+    BRAND_OWNER,
+    OWNER_HANDLE,
+)
 from helper_func import encode
 from database.database import is_sudo
 
@@ -17,22 +26,31 @@ logger = logging.getLogger(__name__)
 
 
 # ----------------------------------------------------------------------
-# Dynamic filters
+# Dynamic Filters
 # ----------------------------------------------------------------------
 async def _admin_check(_, __, message: Message) -> bool:
-    """Owner/ADMINS + database wale Sudo users, dono allowed."""
+    """Owner/ADMINS and database Sudo users are allowed."""
+
     user = message.from_user
+
     if not user:
         return False
+
     if user.id in ADMINS:
         return True
-    return await is_sudo(user.id)
+
+    try:
+        return await is_sudo(user.id)
+    except Exception:
+        logger.exception("DarkFlix admin verification failed.")
+        return False
 
 
 async def _not_command(_, __, message: Message) -> bool:
-    """Koi bhi /command DB channel me copy nahi hona chahiye."""
-    text = message.text or ""
-    return not text.startswith("/")
+    """Commands in text or media captions must not be copied."""
+
+    text = message.text or message.caption or ""
+    return not text.lstrip().startswith("/")
 
 
 admin_filter = filters.create(_admin_check)
@@ -42,91 +60,176 @@ not_command = filters.create(_not_command)
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
-async def _build_post_link_and_markup(client: Client, msg_id: int) -> tuple[str, InlineKeyboardMarkup]:
+async def _build_post_link_and_markup(
+    client: Client,
+    msg_id: int
+) -> tuple[str, InlineKeyboardMarkup]:
+
     db_channel = getattr(client, "db_channel", None)
     db_chat_id = db_channel.id if db_channel else CHANNEL_ID
+
     converted_id = msg_id * abs(int(db_chat_id))
+
     string = f"get-{converted_id}"
     base64_string = await encode(string)
 
     username = getattr(client, "username", None)
+
     if not username:
         me = await client.get_me()
         username = me.username
         client.username = username
 
+    if not username:
+        raise ValueError("DarkFlix bot username is not configured.")
+
     link = f"https://t.me/{username}?start={base64_string}"
-    share_url = f"https://telegram.me/share/url?url={quote(link, safe='')}"
-    reply_markup = InlineKeyboardMarkup(
-        [[InlineKeyboardButton("🔁 Share URL", url=share_url)]]
+
+    share_url = (
+        "https://telegram.me/share/url?url="
+        + quote(link, safe="")
     )
+
+    reply_markup = InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(
+                    "🔁 Share URL",
+                    url=share_url
+                )
+            ]
+        ]
+    )
+
     return link, reply_markup
 
 
-async def _apply_reply_markup_safely(target_message: Message, reply_markup: InlineKeyboardMarkup) -> None:
+async def _apply_reply_markup_safely(
+    target_message: Message,
+    reply_markup: InlineKeyboardMarkup
+) -> None:
+
     try:
         await target_message.edit_reply_markup(reply_markup)
+
     except FloodWait as e:
         wait_time = getattr(e, "value", None) or getattr(e, "x", 5)
         await asyncio.sleep(wait_time)
+
         try:
             await target_message.edit_reply_markup(reply_markup)
-        except Exception as retry_err:
-            logger.warning(f"DarkFlix reply markup retry failed: {retry_err}")
-    except Exception as err:
-        logger.warning(f"DarkFlix reply markup update skipped/failed: {err}")
+
+        except Exception:
+            logger.exception(
+                "DarkFlix reply markup retry failed."
+            )
+
+    except Exception:
+        logger.exception(
+            "DarkFlix reply markup update failed."
+        )
 
 
 # ----------------------------------------------------------------------
-# Admin/Sudo private me file bheje -> DB channel me save + link
+# Admin/Sudo sends a file privately
+# Save it to DB channel and generate link
 # ----------------------------------------------------------------------
 @Bot.on_message(filters.private & admin_filter & not_command)
 async def channel_post(client: Client, message: Message):
-    reply_text = await message.reply_text("⏳ <b>Processing...</b>", quote=True)
+
+    reply_text = await message.reply_text(
+        "⏳ <b>Processing your file...</b>",
+        quote=True
+    )
+
     db_channel = getattr(client, "db_channel", None)
     target_chat_id = db_channel.id if db_channel else CHANNEL_ID
 
     try:
-        post_message = await message.copy(chat_id=target_chat_id, disable_notification=True)
-    except FloodWait as e:
-        wait_time = getattr(e, "value", None) or getattr(e, "x", 5)
-        await asyncio.sleep(wait_time)
         try:
-            post_message = await message.copy(chat_id=target_chat_id, disable_notification=True)
-        except Exception as retry_err:
-            logger.error(f"DarkFlix channel_post retry failed: {retry_err}")
-            await reply_text.edit_text("❌ <b>Something went wrong. Please try again.</b>")
-            return
-    except Exception as e:
-        logger.error(f"DarkFlix channel_post error: {e}")
-        await reply_text.edit_text("❌ <b>Something went wrong. Please try again.</b>")
+            post_message = await message.copy(
+                chat_id=target_chat_id,
+                disable_notification=True
+            )
+
+        except FloodWait as e:
+            wait_time = getattr(e, "value", None) or getattr(e, "x", 5)
+            await asyncio.sleep(wait_time)
+
+            post_message = await message.copy(
+                chat_id=target_chat_id,
+                disable_notification=True
+            )
+
+        if not post_message:
+            raise RuntimeError("File could not be saved.")
+
+    except Exception:
+        logger.exception("DarkFlix channel file upload failed.")
+
+        await reply_text.edit_text(
+            "❌ <b>File Upload Failed!</b>\n\n"
+            "Please check the database channel permissions "
+            "and try again."
+        )
         return
 
-    if not post_message:
-        await reply_text.edit_text("❌ <b>Something went wrong. Please try again.</b>")
-        return
+    try:
+        link, reply_markup = await _build_post_link_and_markup(
+            client,
+            post_message.id
+        )
 
-    link, reply_markup = await _build_post_link_and_markup(client, post_message.id)
+        await reply_text.edit_text(
+            "✅ <b>DarkFlix Link Generated Successfully!</b>\n\n"
+            f"🔗 <code>{link}</code>\n\n"
+            f"<i>⚡ DARKFLIX • Managed by "
+            f"{BRAND_OWNER} ({OWNER_HANDLE})</i>",
+            reply_markup=reply_markup,
+            disable_web_page_preview=True
+        )
 
-    await reply_text.edit(
-        "✅ <b>Link Generated Successfully</b>\n\n"
-        f"🔗 <code>{link}</code>\n\n"
-        f"<i>⚡ DarkFlix • Managed by {BRAND_OWNER} ({OWNER_HANDLE})</i>",
-        reply_markup=reply_markup,
-        disable_web_page_preview=True,
-    )
+        if not DISABLE_CHANNEL_BUTTON:
+            await _apply_reply_markup_safely(
+                post_message,
+                reply_markup
+            )
 
-    if not DISABLE_CHANNEL_BUTTON:
-        await _apply_reply_markup_safely(post_message, reply_markup)
+    except Exception:
+        logger.exception("DarkFlix link generation failed.")
+
+        await reply_text.edit_text(
+            "⚠️ <b>File Saved Successfully!</b>\n\n"
+            "But link generation failed. "
+            "Please check the bot logs."
+        )
 
 
 # ----------------------------------------------------------------------
-# DB channel me naya post aaye -> Share button laga do
+# New DB channel post -> Add Share button
 # ----------------------------------------------------------------------
-@Bot.on_message(filters.channel & filters.incoming & filters.chat(CHANNEL_ID))
+@Bot.on_message(
+    filters.channel
+    & filters.incoming
+    & filters.chat(CHANNEL_ID)
+)
 async def new_post(client: Client, message: Message):
+
     if DISABLE_CHANNEL_BUTTON:
         return
 
-    _, reply_markup = await _build_post_link_and_markup(client, message.id)
-    await _apply_reply_markup_safely(message, reply_markup)
+    try:
+        _, reply_markup = await _build_post_link_and_markup(
+            client,
+            message.id
+        )
+
+        await _apply_reply_markup_safely(
+            message,
+            reply_markup
+        )
+
+    except Exception:
+        logger.exception(
+            "DarkFlix new channel post processing failed."
+        )
