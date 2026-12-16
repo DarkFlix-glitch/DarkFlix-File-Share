@@ -1,5 +1,10 @@
-# (©)Shiva Tiwari | DarkFlix (Backup: @allhty4ku | Owner: @DarkVIPown)
-# These are supported funding model platforms & DarkFlix network details
+
+# (©) Shiva Tiwari | DARKFLIX
+# Backup: @allhty4ku | Owner: @DarkVIPown
+
+# =====================================================================================
+# DARKFLIX BRANDING
+# =====================================================================================
 
 BRAND_OWNER = "Shiva Tiwari"
 BACKUP_CHANNEL = "@allhty4ku"
@@ -9,18 +14,56 @@ PAYMENT_HUB = "@allpaymenthub24h"
 MOVIE_BOT = "@Movdx_bot"
 MOVIE_GROUP_URL = "https://t.me/+X5WG9KxYY6xjMGY1"
 
+
+# =====================================================================================
+# PAYMENT METHODS
+# =====================================================================================
+
 PAYMENT_METHODS = {
-    "india": ["UPI", "GPay", "PhonePe", "Paytm", "QR"],
-    "global": ["Crypto", "Binance Pay", "USDT", "LTC", "TRX", "SOL"],
+    "india": [
+        "UPI",
+        "GPay",
+        "PhonePe",
+        "Paytm",
+        "QR",
+    ],
+    "global": [
+        "Crypto",
+        "Binance Pay",
+        "USDT",
+        "LTC",
+        "TRX",
+        "SOL",
+    ],
 }
+
+
+# =====================================================================================
+# REFUND POLICY
+# =====================================================================================
 
 ZERO_REFUND_POLICY = (
     "Strict Zero Refund Policy: All digital products, subscriptions, vouchers, "
     "game top-ups, VPS/hosting plans, and boosts are final once delivered."
 )
 
-# These are supported funding model platforms
-github: ['https://github.com/sponsors/CodeXBotz']
+# Backward compatibility with existing plugins
+ZERO_REFUND_NOTICE = ZERO_REFUND_POLICY
+
+
+# =====================================================================================
+# PAYMENT DISPLAY TEXT
+# =====================================================================================
+
+PAYMENT_MODES_TEXT = (
+    "🇮🇳 India: UPI, GPay, PhonePe, Paytm, QR\n"
+    "🌍 Global: Crypto, Binance Pay, USDT, LTC, TRX, SOL"
+)
+
+
+# =====================================================================================
+# DARKFLIX NETWORK LINKS
+# =====================================================================================
 
 DARKFLIX_FUNDING_LINKS = {
     "github": ["https://github.com/sponsors/CodeXBotz"],
