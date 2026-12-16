@@ -141,3 +141,6 @@ cython_debug/
 Bot.session
 filesharingbot.txt
 Bot.session-journal
+darkflix_filesharingbot.txt
+*.session
+*.session-journal
