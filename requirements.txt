@@ -7,15 +7,15 @@
 
 # Telegram Bot
 Pyrogram==2.0.106
-TgCrypto
+TgCrypto==1.2.5
 pyromod==1.5
 
 # Environment Configuration
-python-dotenv
+python-dotenv==1.2.1
 
 # MongoDB Database
-pymongo
-dnspython
+pymongo==4.16.0
+dnspython==2.8.0
 
 # Web Server
-aiohttp
+aiohttp==3.13.3
