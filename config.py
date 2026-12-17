@@ -1,4 +1,3 @@
-
 # (©) Shiva Tiwari | DarkFlix Edition
 # Backup: @allhty4ku | Owner: @DarkVIPown
 
@@ -109,15 +108,15 @@ def _parse_bool_env(key: str, default: bool = False) -> bool:
 # BOT CONFIGURATION
 # ============================================================
 
-# Correct Environment Variable names
-TG_BOT_TOKEN = _require_env("9089813093:AAHl6bQVguHOyPUbjjgLWqE4JuD6gHOstmY")
+# Secrets: Render ke Environment Variables me daalo (code me kabhi nahi)
+TG_BOT_TOKEN = _require_env("TG_BOT_TOKEN")
 
 APP_ID = _parse_int_env(
     "APP_ID",
     default=38532278,
 )
 
-API_HASH = _require_env("cf66fdfde13c4ebec1473c3886441274")
+API_HASH = _require_env("API_HASH")
 
 CHANNEL_ID = _parse_int_env(
     "CHANNEL_ID",
@@ -150,8 +149,7 @@ except (ValueError, TypeError) as exc:
 # DATABASE CONFIGURATION
 # ============================================================
 
-DB_URI = _require_env("mongodb+srv://Vjvivivuvuv77123:darkflixai@cluster0.xlzf1fn.mongodb.net/?retryWrites=true&w=majority
-")
+DB_URI = _require_env("DB_URI")
 
 # Supports both DB_NAME and DATABASE_NAME
 DB_NAME = (
@@ -233,7 +231,7 @@ START_MSG = os.environ.get(
 # ADMIN CONFIGURATION
 # ============================================================
 
-# Only Owner is Admin
+# Only Owner is Admin (baaki log /addsudo se add hote hain)
 ADMINS: list[int] = [OWNER_ID]
 
 # ============================================================
