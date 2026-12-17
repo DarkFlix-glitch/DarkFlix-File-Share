@@ -1,4 +1,3 @@
-
 # (©) Shiva Tiwari | DarkFlix Edition
 # Backup: @allhty4ku | Owner: @DarkVIPown
 
@@ -11,7 +10,7 @@ from aiohttp import web
 from pyrogram import Client
 from pyrogram.enums import ChatMemberStatus, ParseMode
 
-from plugins.web_server import web_server
+from plugins import web_server
 
 from config import (
     API_HASH,
@@ -34,7 +33,7 @@ ascii_art = """
 ██████╗░░█████╗░██████╗░██╗░░██╗███████╗██╗░░░░░██╗██╗░░██╗
 ██╔══██╗██╔══██╗██╔══██╗██║░██╔╝██╔════╝██║░░░░░██║╚██╗██╔╝
 ██║░░██║███████║██████╔╝█████╔╝░█████╗░░██║░░░░░██║░╚███╔╝░
-██║░░██║██╔══██╗██╔══██╗██╔═██╗░██╔══╝░░██║░░░░░██║░██╔██╗░
+██║░░██║██╔══██║██╔══██╗██╔═██╗░██╔══╝░░██║░░░░░██║░██╔██╗░
 ██████╔╝██║░░██║██║░░██║██║░░██╗██║░░░░░███████╗██║██╔╝░██╗
 ╚═════╝░╚═╝░░╚═╝╚═╝░░╚═╝╚═╝░░╚═╝╚═╝░░░░░╚══════╝╚═╝╚═╝░░╚═╝
 """
